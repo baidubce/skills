@@ -1,6 +1,6 @@
 # Component — Problem Definition
 
-**Input**: User description + data files / documents  
+**Input**: User description + data files / documents
 **Output**: `problem.md` — complete problem definition, confirmed by the user
 
 ---
@@ -9,11 +9,11 @@
 
 Your goal is to build a complete mental model of the workspace before asking the user anything. Read first, ask later.
 
-**DO:** Review data files, user-provided schemas/descriptions, business documents, relevant code, README, and configs.  
-**DO:** Understand scale, format, interfaces, data quality, and what they imply about the problem.  
-**DO:** For complex data, use the `famou-data-analysis` skill when it helps clarify structure, quality, or meaning.  
-**DO NOT:** Stop at a surface-level inventory; connect evidence to task semantics, constraints, and evaluation.  
-**DO NOT:** Guess unclear business meaning, data semantics, or code intent; record doubts and confirm them in the clarification loop.  
+**DO:** Review data files, user-provided schemas/descriptions, business documents, relevant code, README, and configs.
+**DO:** Understand scale, format, interfaces, data quality, and what they imply about the problem.
+**DO:** For complex data, use the `famou-data-analysis` skill when it helps clarify structure, quality, or meaning.
+**DO NOT:** Stop at a surface-level inventory; connect evidence to task semantics, constraints, and evaluation.
+**DO NOT:** Guess unclear business meaning, data semantics, or code intent; record doubts and confirm them in the clarification loop.
 **DO NOT:** Ask the user anything before completing this initial scan.
 
 Report findings before moving on:
@@ -32,16 +32,19 @@ Workspace Scan
 Resolve all required items below. Anything answerable from the workspace should be marked resolved immediately.
 
 **Problem definition**
+
 - [ ] Core problem: what does a solution look like, and what makes one better than another?
 - [ ] Optimization objective and how it is measured
 - [ ] Constraints: what must hold, what is optimized, and how quality is judged
 
 **Data understanding**
+
 - [ ] Tables / files involved and how they relate
 - [ ] Data quality: missing values, duplicates, type inconsistencies, outliers
 - [ ] Preprocessing assumptions needed before evaluation
 
 **Task contract**
+
 - [ ] I/O: CLI args, input files, expected output
 - [ ] Data-path contract: `init.py` reads data from an external path argument; `evaluator.py` passes an absolute path
 - [ ] Scoring basis: how to distinguish solution quality levels
