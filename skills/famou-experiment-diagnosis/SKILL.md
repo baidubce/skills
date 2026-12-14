@@ -3,7 +3,7 @@ name: famou-experiment-diagnosis
 description: Diagnose a Famou experiment on explicit user request by inspecting its current status, latest leaderboard and result code, score improvement, candidate diversity, evaluator reward hacking, and signs of local convergence. Use when the user asks whether an experiment is healthy, improving, hacked, plateaued, stuck in a local optimum, or needs a diagnostic recommendation. Default to one read-only diagnosis; monitor repeatedly only when the user explicitly requests continuous diagnosis.
 metadata:
   author: famou-group
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Famou Experiment Diagnosis
@@ -16,6 +16,9 @@ Resolve before asking the user:
 
 - `experiment_id`
 - local experiment directory containing `config.yaml` and, when available, `problem.md`, `evaluator.py`, `init.py`, and `prompt.md`
+- for a repo experiment, also `famou_repo.json` and `famou_bundle.py`
+
+An experiment directory that contains `famou_repo.json` is a **repo experiment**: every candidate, including `init.py`, is a bundle carrying several repository files, not a runnable program. Steps marked "repo experiment" below apply only then.
 
 If local artifacts or earlier snapshots are unavailable, continue with platform evidence and mark the affected conclusions `INCONCLUSIVE`.
 
@@ -40,6 +43,15 @@ Choose `k` based on the population size (default to 5). Save all outputs under `
 
 Do not overwrite `init.py`. If the leaderboard has no scored solutions, skip `results` and judge whether that is normal for the current stage.
 
+Repo experiment: turn each downloaded bundle into files and a diff against the baseline before reading it. Run from the experiment directory:
+
+```bash
+python3 famou_bundle.py unpack ./results/strategy_rank<NN>.py -o ./results/unpacked/rank<NN>
+python3 famou_bundle.py diff   ./results/strategy_rank<NN>.py -o ./results/unpacked/rank<NN>.patch
+```
+
+Both commands print which files the candidate changed. A bundle that fails these commands is invalid; report the printed reason.
+
 Also read the most recent earlier snapshot under `.famou/diagnostics/<experiment-id>/` when one exists. A single snapshot can reveal invalid code or evaluator exploitation, but is insufficient to prove a plateau or local optimum.
 
 ### 3. Measure Improvement
@@ -51,6 +63,7 @@ Compare the baseline, previous snapshot, current leaderboard, and downloaded can
 - score spread and duplicate-score frequency
 - island representation in the Top results
 - substantive code differences rather than renaming or constant changes
+- repo experiment: compare the per-candidate patches, not the bundle text, and list which files each Top candidate changed. Top candidates that all edit the same one file while the other core files stay at baseline are a diversity signal in themselves.
 
 Preserve platform scores exactly. Do not claim improvement when the score direction or baseline is unknown.
 
@@ -63,8 +76,17 @@ Inspect `evaluator.py` before executing downloaded code. Check candidates for:
 - bypassing required computation or constraints
 - exploiting exceptions, timeouts, NaN/infinity, nondeterminism, filesystem state, subprocesses, or network access
 - producing a high score while violating `problem.md`
+- repo experiment: changing compiler flags, build targets, or test selection through a build file that is one of the core files; gaining score by deleting or stubbing functionality the correctness checks do not cover; special-casing the benchmark's inputs
 
 When safe and supported by the local evaluator, re-evaluate downloaded candidates in an isolated temporary directory with a timeout. Report platform and reproduced scores separately. Never alter a candidate or evaluator to make the score reproduce.
+
+Repo experiment: the evaluator cannot run from an arbitrary external temporary directory, because it needs the backup of the repository under `.famou/`. Run it from the experiment directory:
+
+```bash
+python3 evaluator.py ./results/strategy_rank<NN>.py
+```
+
+Each evaluation creates its own isolated temporary hardlink directory under `.famou/work/` and cleans it up on exit, so it will not block a running evaluator worker or modify the experiment or the user's repository.
 
 ### 5. Assess Local Convergence
 

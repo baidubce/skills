@@ -37,7 +37,7 @@ Add `cloud_type: "hybrid"` to `config.yaml`, keep `evaluator` for the local test
 famou-ctl test --config ./config.yaml --timeout <timeout_seconds> --json
 ```
 
-Default to a reasonable timeout such as `300`. On failure, stop submission, show the relevant error, fix the affected `evaluator.py`, `init.py`, `prompt.md`, or `config.yaml`, and rerun the test.
+Default to a reasonable timeout such as `300`. For a repo experiment (`famou_repo.json`), use `BUILD_TIMEOUT + SCORE_TIMEOUT + 60` from its `evaluator.py` instead: the first evaluation copies the repository and builds it from scratch. On failure, stop submission, show the relevant error, fix the affected `evaluator.py`, `init.py`, `prompt.md`, or `config.yaml`, and rerun the test.
 
 After the local test succeeds, remove the `evaluator` item from `config.yaml` before cloud submission. Keep the local `evaluator.py` file for the evaluator worker.
 
@@ -90,6 +90,8 @@ nohup famou-ctl evaluator start \
   > .famou/eval_trace 2>&1 &
 echo $! > .famou/evaluator.pid
 ```
+
+For a repo experiment, each evaluation creates its own isolated temporary directory using hardlinks for unchanged files, so concurrent evaluation (`--max-concurrent=N`) is supported. Adjust `--max-concurrent` based on CPU cores and whether tests use shared resources (e.g. fixed network ports).
 
 For an automatic start, create `.famou/`, clear `.famou/eval_trace`, and run the same `nohup` command from the experiment directory. If the runtime provides a built-in background shell/session mechanism, prefer it, but still redirect the evaluator output to `.famou/eval_trace`.
 

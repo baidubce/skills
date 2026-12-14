@@ -32,6 +32,8 @@ python3 <skill-path>/scripts/config.py read
 
 Before every submission, verify that the task is hybrid mode (`cloud_type: "hybrid"`) and read and follow `references/hybrid-submit.md`. For public mode, follow the routing in **Scope**. After a hybrid submission, return to this skill for shared JSON handling and experiment lifecycle operations.
 
+**Repo experiments**: an experiment directory that contains `famou_repo.json` is a repo experiment (its candidates are multi-file bundles and its evaluator builds them inside a local copy of the user's repository). Always use Hybrid mode and tell the user why; public cloud mode cannot score these candidates because the repository is never uploaded.
+
 ## JSON Handling
 
 All `--json` commands return either `success: true` with `data`, or `success: false` with `msg` and `error_type`. Never read `data` from a failed response.
@@ -87,6 +89,7 @@ famou-ctl experiment report  <experiment-id> --output <file-path> --json        
 5. `continue` requires `COMPLETED`; confirm before using `-y`, and keep additional iterations within `[10, 500]`. Use `resume` for a paused experiment.
 6. `manifest` is read-only and valid in every experiment state.
 7. Obtain explicit confirmation before `cancel` or `delete`.
+8. In a repo experiment, every downloaded solution is a multi-file bundle, not a runnable program, even though it is named `strategy_rankNN.py`. Do not copy it over `init.py` or into the user's repository. To inspect or apply it, follow Section 3 of `components/repo.md` in the `famou-artifact-generator` skill.
 
 Handle every response according to **JSON Handling**. On failure, preserve the relevant error and ask the user to verify the request, experiment ID, authentication, permissions, or network as appropriate.
 
