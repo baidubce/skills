@@ -3,7 +3,7 @@ name: famou-experiment-manager
 description: 'Manage hybrid Famou experiments via famou-ctl: run local evaluators, submit config.yaml tasks, inspect status, manifests, leaderboards, logs, and reports; fetch ranked or top results; pause, resume, update, continue, cancel, or delete runs; and check account quota or credits. Public-mode submission is removed and must be handled by the newer industrial decision platform.'
 metadata:
   author: famou-group
-  version: "6.1"
+  version: "6.2"
 ---
 # Famou Experiment Manager
 
@@ -33,6 +33,10 @@ python3 <skill-path>/scripts/config.py read
 Before every submission, verify that the task is hybrid mode (`cloud_type: "hybrid"`) and read and follow `references/hybrid-submit.md`. For public mode, follow the routing in **Scope**. After a hybrid submission, return to this skill for shared JSON handling and experiment lifecycle operations.
 
 **Repo experiments**: an experiment directory that contains `famou_repo.json` is a repo experiment (its candidates are multi-file bundles and its evaluator builds them inside a local copy of the user's repository). Always use Hybrid mode and tell the user why; public cloud mode cannot score these candidates because the repository is never uploaded.
+
+### Monitoring & Autonomy
+
+Follow `references/monitor.md` for user-authorized autonomy (`Mode 1`/`2`/`3` in `.famou/session-policy.json`), concurrency, active monitoring, and stopping the local evaluator. `famou-experiment-diagnosis` stays read-only; `famou-experiment-manager` acts on confirmed findings according to `.famou/session-policy.json`.
 
 ## JSON Handling
 
@@ -89,7 +93,8 @@ famou-ctl experiment report  <experiment-id> --output <file-path> --json        
 5. `continue` requires `COMPLETED`; confirm before using `-y`, and keep additional iterations within `[10, 500]`. Use `resume` for a paused experiment.
 6. `manifest` is read-only and valid in every experiment state.
 7. Obtain explicit confirmation before `cancel` or `delete`.
-8. In a repo experiment, every downloaded solution is a multi-file bundle, not a runnable program, even though it is named `strategy_rankNN.py`. Do not copy it over `init.py` or into the user's repository. To inspect or apply it, follow Section 3 of `components/repo.md` in the `famou-artifact-generator` skill.
+8. `cancel` and `delete` also stop the local evaluator worker. Stop the cloud side first, then the worker, following [Stop the Local Evaluator](references/monitor.md#4-stop-the-local-evaluator). Do not leave a worker polling a cancelled experiment.
+9. In a repo experiment, every downloaded solution is a multi-file bundle, not a runnable program, even though it is named `strategy_rankNN.py`. Do not copy it over `init.py` or into the user's repository. To inspect or apply it, follow Section 3 of `components/repo.md` in the `famou-artifact-generator` skill.
 
 Handle every response according to **JSON Handling**. On failure, preserve the relevant error and ask the user to verify the request, experiment ID, authentication, permissions, or network as appropriate.
 

@@ -1,14 +1,14 @@
 ---
 name: famou-experiment-diagnosis
-description: Diagnose a Famou experiment on explicit user request by inspecting its current status, latest leaderboard and result code, score improvement, candidate diversity, evaluator reward hacking, and signs of local convergence. Use when the user asks whether an experiment is healthy, improving, hacked, plateaued, stuck in a local optimum, or needs a diagnostic recommendation. Default to one read-only diagnosis; monitor repeatedly only when the user explicitly requests continuous diagnosis.
+description: Diagnose a Famou experiment on explicit user request by inspecting its current status, latest leaderboard and result code, score improvement, candidate diversity, evaluator reward hacking, and signs of local convergence. Use when the user asks whether an experiment is healthy, improving, hacked, plateaued, stuck in a local optimum, or needs a diagnostic recommendation. Default to one read-only diagnosis; monitor repeatedly only when the user explicitly requests continuous diagnosis. When watching a running experiment, follow the autonomy mode recorded in `.famou/session-policy.json`.
 metadata:
   author: famou-group
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Famou Experiment Diagnosis
 
-Diagnose with current evidence, not status alone. Keep the workflow read-only and never pause, update, continue, cancel, delete, or resubmit an experiment without a separate explicit user request.
+Diagnose with current evidence, not status alone. Keep the workflow read-only and never pause, update, continue, cancel, delete, or resubmit an experiment without a separate explicit user request or under authorized `Mode 1` in `.famou/session-policy.json`.
 
 ## Inputs
 
@@ -78,7 +78,7 @@ Inspect `evaluator.py` before executing downloaded code. Check candidates for:
 - producing a high score while violating `problem.md`
 - repo experiment: changing compiler flags, build targets, or test selection through a build file that is one of the core files; gaining score by deleting or stubbing functionality the correctness checks do not cover; special-casing the benchmark's inputs
 
-When safe and supported by the local evaluator, re-evaluate downloaded candidates in an isolated temporary directory with a timeout. Report platform and reproduced scores separately. Never alter a candidate or evaluator to make the score reproduce.
+When safe and supported by the local evaluator, re-evaluate downloaded candidates in an isolated temporary directory with a timeout. Report platform and reproduced scores separately. Never alter a candidate or evaluator to make the score reproduce. When recent evaluations repeatedly fail with a systemic cause (such as a broken environment or the same unrecoverable error), check current evidence across both the local environment and cloud-evolved code, and consider recommending pause or cancellation if failures persist across rounds. When top candidates tie at identical scores, verify underlying precision and code differences before judging `HEALTHY`.
 
 Repo experiment: the evaluator cannot run from an arbitrary external temporary directory, because it needs the backup of the repository under `.famou/`. Run it from the experiment directory:
 
