@@ -27,6 +27,8 @@ system_message: "prompt.md"
 - `timeouts.heartbeat_wait_hours` sets the heartbeat wait timeout (up to 168 hours); `timeouts.evaluation_wait_hours` sets the timeout for a single evaluation (up to 48 hours). The default values are usually sufficient.
 - `project_id` and `project_name` are mutually exclusive. The final project assignment is determined by OpenAPI.
 
+If the task reads data files that have not been checked, run the `famou-data-analysis` skill first.
+
 Use the absolute parent directory of the selected config as the experiment directory. Use the available `ask_user` or `question` tool, or ask in conversation, for an `experiment_name`; it may contain only letters, numbers, and underscores and must be at most 20 characters.
 
 ### 2. Prepare and Test Locally
@@ -37,7 +39,7 @@ Add `cloud_type: "hybrid"` to `config.yaml`, keep `evaluator` for the local test
 famou-ctl test --config ./config.yaml --timeout <timeout_seconds> --json
 ```
 
-Default to a reasonable timeout such as `300`. For a repo experiment (`famou_repo.json`), use `BUILD_TIMEOUT + SCORE_TIMEOUT + 60` from its `evaluator.py` instead: the first evaluation copies the repository and builds it from scratch. On failure, stop submission, show the relevant error, fix the affected `evaluator.py`, `init.py`, `prompt.md`, or `config.yaml`, and rerun the test.
+Default to a reasonable timeout such as `300` (increase it when a single evaluation takes longer, such as ML training). For a repo experiment (`famou_repo.json`), use `BUILD_TIMEOUT + SCORE_TIMEOUT + 60` from its `evaluator.py` instead: the first evaluation copies the repository and builds it from scratch. On failure, stop submission, show the relevant error, fix the affected `evaluator.py`, `init.py`, `prompt.md`, or `config.yaml`, and rerun the test.
 
 After the local test succeeds, remove the `evaluator` item from `config.yaml` before cloud submission. Keep the local `evaluator.py` file for the evaluator worker.
 
@@ -70,6 +72,8 @@ On success, report and keep the experiment ID and status for evaluator startup a
 
 ### 4. Start the Local Evaluator
 
+Before starting the worker, settle **Autonomy** and **Concurrency** according to `references/monitor.md` (Sections 1 and 2) and record the autonomy choice in `.famou/session-policy.json`. If the code or evaluator will run on another machine rather than this agent's host, ask the user to share that runtime environment info upfront and keep a way to relay local logs/status.
+
 **Before presenting the startup options, you must explicitly warn the user** that a worker started from the current session may be reclaimed on DuMate, WorkBuddy, QoderWork, TraeWork, and similar sandboxed platforms. If that happens, the evaluator must be restarted manually. Strongly recommend a manual start because it is less likely to be reclaimed. **Do not skip this warning.**
 
 Require the user to explicitly choose one of the following using the available `ask_user` or `question` tool. **Do not start the local evaluator until a choice is received**:
@@ -86,7 +90,7 @@ mkdir -p .famou
 nohup famou-ctl evaluator start \
   --experiment-id <experiment_id> \
   --evaluator-path ./evaluator.py \
-  --max-concurrent=1 \
+  --max-concurrent=<max_concurrent> \
   > .famou/eval_trace 2>&1 &
 echo $! > .famou/evaluator.pid
 ```
@@ -102,13 +106,7 @@ After either start method:
 
 ### 5. Validate and Monitor
 
-Poll status every 30 seconds until online validation finishes. If validation fails, show the details and stop. If it passes, continue until at least 1 to 2 evolution rounds complete, report status, and stop experiment status polling. Then continue monitoring only the local evaluator worker:
-
-- Read the last 50 to 100 lines of `.famou/eval_trace`.
-- Detect obvious evaluator errors, crashes, authentication failures, or repeated upload failures.
-- Verify the evaluator process is still alive if `.famou/evaluator.pid` exists and PID checks are available.
-
-For worker health checks, use a modest interval, for example every 1 to 5 minutes. Avoid starting multiple evaluator workers for the same experiment.
+Follow `references/monitor.md` (Sections 3 and 4) for online validation, Mode 1/2/3 monitoring, and stopping the local evaluator on `cancel` or `delete`.
 
 ### 6. Manual Recovery Mode
 
@@ -134,7 +132,7 @@ fi
 nohup famou-ctl evaluator start \
   --experiment-id <experiment_id> \
   --evaluator-path ./evaluator.py \
-  --max-concurrent=1 \
+  --max-concurrent=<max_concurrent> \
   >> .famou/eval_trace 2>&1 &
 echo $! > .famou/evaluator.pid
 ```
