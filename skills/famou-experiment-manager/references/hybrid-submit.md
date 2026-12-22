@@ -16,6 +16,7 @@ evolve_config:
 cloud_type: "hybrid"
 initial_program: "init.py"
 system_message: "prompt.md"
+# evaluator: "evaluator.py"   # 仅本地 famou-ctl test 时启用，提交前删除
 # timeouts:
 #   heartbeat_wait_hours: 48          # 心跳等待超时 (1~168h, 默认 48h)
 #   evaluation_wait_hours: 24         # 评估等待超时 (1~48h, 默认 24h)
